@@ -1,0 +1,13 @@
+__pycache__/
+.pytest_cache/
+*.pyc
+# data, caches and run outputs never go in git
+data/
+cache/
+runs/
+checkpoints/
+*.npz
+*.pt
+*.ckpt
+.ipynb_checkpoints/
+.venv/
