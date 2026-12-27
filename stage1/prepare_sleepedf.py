@@ -51,13 +51,28 @@ def trim_range(y):
     k = TRIM_MIN * 2
     return max(0, nz[0] - k), min(len(y), nz[-1] + 1 + k)
 
+def local_files(raw_dir):
+    """Pair PSG and hypnogram EDF files already on disk (e.g. a Kaggle input dataset).
+    SC4001E0-PSG.edf pairs with SC4001EC-Hypnogram.edf: they share the first 6 characters."""
+    import glob
+    psgs = sorted(glob.glob(os.path.join(raw_dir, "**", "SC*-PSG.edf"), recursive=True))
+    hyps = {os.path.basename(h)[:6]: h for h in glob.glob(os.path.join(raw_dir, "**", "SC*-Hypnogram.edf"), recursive=True)}
+    pairs = [[p, hyps[os.path.basename(p)[:6]]] for p in psgs if os.path.basename(p)[:6] in hyps]
+    print(f"found {len(psgs)} PSG, {len(hyps)} hypnogram files, {len(pairs)} pairs")
+    return pairs
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True)
+    ap.add_argument("--raw-dir", default="", help="folder with the EDF files already downloaded; skips the download")
     ap.add_argument("--limit", type=int, default=0, help="process only first N recordings (smoke test)")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
-    MISSING = {39, 68, 69, 78, 79}                      # subject ids absent from the dataset (78 subjects remain)
-    subjects = [s for s in range(83) if s not in MISSING]
-    files = fetch_data(subjects=subjects, recording=[1, 2], on_missing="warn")  # list of [psg, hypnogram]
+    if a.raw_dir:
+        files = local_files(a.raw_dir)
+    else:
+        MISSING = {39, 68, 69, 78, 79}                      # subject ids absent from the dataset (78 subjects remain)
+        subjects = [s for s in range(83) if s not in MISSING]
+        if a.limit: subjects = subjects[: (a.limit + 1) // 2]       # download only what the smoke test needs
+        files = fetch_data(subjects=subjects, recording=[1, 2], on_missing="warn")  # list of [psg, hypnogram]
     if a.limit: files = files[: a.limit]
     counts, sums, recs = {}, {}, []
     for psg, hyp in files:
