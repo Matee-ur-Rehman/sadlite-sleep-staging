@@ -55,7 +55,9 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True)
     ap.add_argument("--limit", type=int, default=0, help="process only first N recordings (smoke test)")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
-    files = fetch_data(subjects=list(range(83)), recording=[1, 2])  # list of [psg, hypnogram]
+    MISSING = {39, 68, 69, 78, 79}                      # subject ids absent from the dataset (78 subjects remain)
+    subjects = [s for s in range(83) if s not in MISSING]
+    files = fetch_data(subjects=subjects, recording=[1, 2], on_missing="warn")  # list of [psg, hypnogram]
     if a.limit: files = files[: a.limit]
     counts, sums, recs = {}, {}, []
     for psg, hyp in files:
