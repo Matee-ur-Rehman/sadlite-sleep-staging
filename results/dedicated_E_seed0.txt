@@ -1,0 +1,17 @@
+Dedicated EEG-only model (26,549 parameters), seed 0, 10 folds, Sleep-EDF-78.
+Code: branch main, commit <your commit id>.
+Date: 2027-01-01. Single seed. Not comparable to the document's numbers until all seeds are done.
+
+dedicated_E | test subset E | seed 0 | folds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  fold 0: n= 20655  acc  79.7  mf1  69.8  kappa 0.713
+  fold 1: n= 21007  acc  80.6  mf1  70.7  kappa 0.727
+  fold 2: n= 18943  acc  84.8  mf1  78.9  kappa 0.793
+  fold 3: n= 21524  acc  81.8  mf1  76.6  kappa 0.749
+  fold 4: n= 18384  acc  81.8  mf1  75.9  kappa 0.748
+  fold 5: n= 20489  acc  81.9  mf1  75.3  kappa 0.747
+  fold 6: n= 19083  acc  87.5  mf1  81.3  kappa 0.829
+  fold 7: n= 16142  acc  84.7  mf1  78.8  kappa 0.787
+  fold 8: n= 17855  acc  78.1  mf1  70.5  kappa 0.693
+  fold 9: n= 21387  acc  82.5  mf1  75.2  kappa 0.753
+  mean over folds: acc 82.3 (sd 2.7)  mf1 75.3  kappa 0.754
+  pooled (195469 epochs): acc 82.3  mf1 75.9  kappa 0.755
