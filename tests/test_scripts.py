@@ -19,3 +19,17 @@ def test_make_folds_and_compare(tmp_path):
     out = subprocess.run([sys.executable, "scripts/compare_members.py", str(tmp_path / "A"), str(tmp_path / "B")],
                          capture_output=True, text=True, check=True).stdout
     assert "('m', 'E', 0)" in out and "n_subjects" in out
+
+
+def test_summarize_runs(tmp_path):
+    from sadlite import results
+    rng = np.random.RandomState(0)
+    for f in range(2):
+        n = 50
+        y = rng.randint(0, 5, n)
+        lg = np.eye(5)[y] * 3 + rng.randn(n, 5) * 0.1
+        results.save_predictions(str(tmp_path / f"pred_x_f{f}_s0.npz"), ["r"] * n, ["s%d" % f] * n, np.arange(n), y, lg,
+                                 np.zeros(n, int), {"model": "x", "member": "m", "fold": f, "seed": 0,
+                                                    "test_subset": "E", "folds_sha256": "h"})
+    out = subprocess.run([sys.executable, "scripts/summarize_runs.py", str(tmp_path)], capture_output=True, text=True, check=True).stdout
+    assert "mean over folds" in out and "folds [0, 1]" in out and "acc 100.0" in out
