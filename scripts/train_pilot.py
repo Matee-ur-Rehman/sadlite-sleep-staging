@@ -28,12 +28,28 @@ def pack(recs, signals, device):
     return X, y, off
 
 
-def batch_x(X, idx):
-    return {m: X[m][idx].float() for m in X}
+def batch_x(X, idx, keep=None):
+    """Gather windows. keep: optional [B,3] float tensor (E,O,M); a 0 zeroes that signal for that window (A9)."""
+    out = {}
+    for j, m in enumerate("EOM"):
+        if m in X:
+            x = X[m][idx].float()
+            out[m] = x if keep is None else x * keep[:, j].view(-1, 1, 1)
+    return out
+
+
+def sample_keep(B, p, device):
+    """Modality dropout masks [B,3]: each signal dropped with prob p; redraw empty and EMG-alone draws (A9)."""
+    keep = torch.rand(B, 3, device=device) >= p
+    bad = ~keep.any(1) | (keep[:, 2] & ~keep[:, 0] & ~keep[:, 1])
+    while bool(bad.any()):
+        keep[bad] = torch.rand(int(bad.sum()), 3, device=device) >= p
+        bad = ~keep.any(1) | (keep[:, 2] & ~keep[:, 0] & ~keep[:, 1])
+    return keep.float()
 
 
 @torch.no_grad()
-def predict(model, X, off, signals, stride, device, amp, bs=128):
+def predict(model, X, off, signals, stride, device, amp, bs=128, mask=None):
     """Per-recording mean logits [n,5] using windows of stride `stride` (1 for the final test)."""
     model.eval(); out = []
     ar = torch.arange(data.T, device=device)
@@ -43,8 +59,9 @@ def predict(model, X, off, signals, stride, device, amp, bs=128):
         for i in range(0, len(starts), bs):
             st = torch.from_numpy(starts[i:i + bs]).to(device)
             idx = o + st[:, None] + ar[None, :]
+            keep = None if mask is None else torch.tensor(mask, dtype=torch.float32, device=device).expand(len(st), 3)
             with torch.autocast(device_type=device.type, enabled=amp):
-                lg = model(batch_x(X, idx))
+                lg = model(batch_x(X, idx, keep))
             chunks.append(lg.float().cpu().numpy())
         out.append(data.aggregate_window_logits(np.concatenate(chunks), starts, n))
     return out
@@ -59,10 +76,14 @@ def main():
     ap.add_argument("--max-epochs", type=int, default=40); ap.add_argument("--patience", type=int, default=8)
     ap.add_argument("--batch", type=int, default=64); ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--train-stride", type=int, default=5); ap.add_argument("--val-stride", type=int, default=5)
+    ap.add_argument("--unified", action="store_true", help="one model with all three encoders, trained with modality dropout, evaluated on all six subsets")
+    ap.add_argument("--p-drop", type=float, default=0.3, help="per-signal dropout probability for --unified (0 = no dropout)")
     ap.add_argument("--no-amp", action="store_true")
     ap.add_argument("--debug", action="store_true", help="tiny run: 8 train recordings, 2 epochs")
     a = ap.parse_args()
 
+    if a.unified:
+        a.signals = "EOM"
     signals = tuple(a.signals)
     mask = tuple(int(m in signals) for m in "EOM")
     subset_idx = subsets.subset_index(mask)                      # raises for EMG alone
@@ -98,16 +119,27 @@ def main():
         for i in range(0, len(starts), a.batch):
             st = torch.from_numpy(starts[i:i + a.batch]).to(device)
             idx = st[:, None] + ar[None, :]
+            keep = sample_keep(len(st), a.p_drop, device) if a.unified else None
             with torch.autocast(device_type=device.type, enabled=amp):
-                logits = model(batch_x(Xtr, idx))
+                logits = model(batch_x(Xtr, idx, keep))
                 loss = F.cross_entropy(logits.reshape(-1, 5).float(), ytr[idx].reshape(-1))
             opt.zero_grad(set_to_none=True)
             scaler.scale(loss).backward(); scaler.step(opt); scaler.update()
             tot += loss.item() * len(st); cnt += len(st)
-        pv = np.concatenate(predict(model, Xva, ova, signals, a.val_stride, device, amp))
-        s = metrics.summarize(yva_np, pv.argmax(1))
+        if a.unified:
+            per = {}
+            for nm, mk in subsets.SUBSETS.items():
+                pv = np.concatenate(predict(model, Xva, ova, signals, a.val_stride, device, amp, mask=mk))
+                per[nm] = metrics.summarize(yva_np, pv.argmax(1))
+            s = {"accuracy": float(np.mean([v["accuracy"] for v in per.values()])),
+                 "macro_f1": float(np.mean([v["macro_f1"] for v in per.values()])),   # early stopping: mean over the six subsets (A26)
+                 "kappa": float(np.mean([v["kappa"] for v in per.values()]))}
+            extra = {"val_mf1_by_subset": {k: round(v["macro_f1"], 4) for k, v in per.items()}}
+        else:
+            pv = np.concatenate(predict(model, Xva, ova, signals, a.val_stride, device, amp))
+            s = metrics.summarize(yva_np, pv.argmax(1)); extra = {}
         rec = {"epoch": ep, "train_loss": tot / cnt, "val_acc": s["accuracy"], "val_mf1": s["macro_f1"],
-               "val_kappa": s["kappa"], "sec": round(time.time() - t0, 1)}
+               "val_kappa": s["kappa"], "sec": round(time.time() - t0, 1), **extra}
         log.write(json.dumps(rec) + "\n"); log.flush(); print(rec, flush=True)
         if s["macro_f1"] > best:
             best, best_ep, bad = s["macro_f1"], ep, 0; torch.save(model.state_dict(), ckpt)
@@ -119,21 +151,28 @@ def main():
     model.load_state_dict(torch.load(ckpt, map_location=device))
     del Xtr, Xva; torch.cuda.empty_cache() if device.type == "cuda" else None
     Xte, yte, ote = pack(te, signals, device)
-    lg = predict(model, Xte, ote, signals, 1, device, amp)
-    name = a.model_name or f"dedicated_{a.signals}"
-    meta = {"model": name, "member": a.member, "fold": a.fold, "seed": a.seed,
-            "test_subset": subsets.SUBSET_NAMES[subset_idx], "folds_sha256": folds_sha,
-            "n_params": npar, "best_epoch": best_ep, "best_val_mf1": best, "args": vars(a)}
-    path = os.path.join(a.out, f"pred_{name}_f{a.fold}_s{a.seed}.npz")
-    results.save_predictions(
-        path,
-        recording_id=np.concatenate([[r["id"]] * len(r["y"]) for r in te]),
-        subject_id=np.concatenate([[r["subject"]] * len(r["y"]) for r in te]),
-        epoch_idx=np.concatenate([r["epoch_idx"] for r in te]),
-        y_true=np.concatenate([r["y"] for r in te]), logits=np.concatenate(lg),
-        subset_idx=np.full(sum(len(r["y"]) for r in te), subset_idx), meta=meta)
-    ev = results.evaluate_file(path)["pooled"]
-    print("TEST", {k: ev[k] for k in ("n", "accuracy", "macro_f1", "kappa")}, "saved", path, flush=True)
+    def save(name, mk, lg):
+        sidx = subsets.subset_index(mk)
+        meta = {"model": name, "member": a.member, "fold": a.fold, "seed": a.seed,
+                "test_subset": subsets.SUBSET_NAMES[sidx], "folds_sha256": folds_sha,
+                "n_params": npar, "best_epoch": best_ep, "best_val_mf1": best, "args": vars(a)}
+        path = os.path.join(a.out, f"pred_{name}_{meta['test_subset']}_f{a.fold}_s{a.seed}.npz")
+        results.save_predictions(
+            path,
+            recording_id=np.concatenate([[r["id"]] * len(r["y"]) for r in te]),
+            subject_id=np.concatenate([[r["subject"]] * len(r["y"]) for r in te]),
+            epoch_idx=np.concatenate([r["epoch_idx"] for r in te]),
+            y_true=np.concatenate([r["y"] for r in te]), logits=np.concatenate(lg),
+            subset_idx=np.full(sum(len(r["y"]) for r in te), sidx), meta=meta)
+        ev = results.evaluate_file(path)["pooled"]
+        print("TEST", name, meta["test_subset"], {k: round(ev[k], 4) for k in ("n", "accuracy", "macro_f1", "kappa")}, flush=True)
+
+    if a.unified:
+        name = a.model_name or ("unified_p%g" % a.p_drop if a.p_drop > 0 else "unified_nodrop")
+        for nm, mk in subsets.SUBSETS.items():
+            save(name, mk, predict(model, Xte, ote, signals, 1, device, amp, mask=mk))
+    else:
+        save(a.model_name or f"dedicated_{a.signals}", mask, predict(model, Xte, ote, signals, 1, device, amp))
 
 
 if __name__ == "__main__":
