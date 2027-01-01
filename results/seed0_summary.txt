@@ -1,0 +1,101 @@
+Seed 0, 10 folds, Sleep-EDF-78. Dedicated EEG-only (26,549 params) and unified model with modality dropout p=0.3 (33,359 params).
+Code: main, commit <run: git rev-parse --short HEAD>. Date: 2027-01-01.
+Single seed. Provisional, not final results.
+
+dedicated_E | test subset E | seed 0 | folds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  fold 0: n= 20655  acc  79.7  mf1  69.8  kappa 0.713
+  fold 1: n= 21007  acc  80.6  mf1  70.7  kappa 0.727
+  fold 2: n= 18943  acc  84.8  mf1  78.9  kappa 0.793
+  fold 3: n= 21524  acc  81.8  mf1  76.6  kappa 0.749
+  fold 4: n= 18384  acc  81.8  mf1  75.9  kappa 0.748
+  fold 5: n= 20489  acc  81.9  mf1  75.3  kappa 0.747
+  fold 6: n= 19083  acc  87.5  mf1  81.3  kappa 0.829
+  fold 7: n= 16142  acc  84.7  mf1  78.8  kappa 0.787
+  fold 8: n= 17855  acc  78.1  mf1  70.5  kappa 0.693
+  fold 9: n= 21387  acc  82.5  mf1  75.2  kappa 0.753
+  mean over folds: acc 82.3 (sd 2.7)  mf1 75.3  kappa 0.754
+  pooled (195469 epochs): acc 82.3  mf1 75.9  kappa 0.755
+
+unified_p0.3 | test subset E | seed 0 | folds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  fold 0: n= 20655  acc  80.3  mf1  71.0  kappa 0.717
+  fold 1: n= 21007  acc  77.9  mf1  66.0  kappa 0.686
+  fold 2: n= 18943  acc  85.0  mf1  77.7  kappa 0.793
+  fold 3: n= 21524  acc  80.9  mf1  75.3  kappa 0.738
+  fold 4: n= 18384  acc  81.1  mf1  74.7  kappa 0.737
+  fold 5: n= 20489  acc  80.3  mf1  73.1  kappa 0.723
+  fold 6: n= 19083  acc  87.1  mf1  80.0  kappa 0.822
+  fold 7: n= 16142  acc  84.6  mf1  78.7  kappa 0.784
+  fold 8: n= 17855  acc  79.6  mf1  72.5  kappa 0.713
+  fold 9: n= 21387  acc  82.6  mf1  74.7  kappa 0.754
+  mean over folds: acc 81.9 (sd 2.8)  mf1 74.4  kappa 0.747
+  pooled (195469 epochs): acc 81.8  mf1 74.8  kappa 0.747
+
+unified_p0.3 | test subset EM | seed 0 | folds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  fold 0: n= 20655  acc  80.1  mf1  71.3  kappa 0.716
+  fold 1: n= 21007  acc  79.0  mf1  67.8  kappa 0.701
+  fold 2: n= 18943  acc  85.5  mf1  78.3  kappa 0.800
+  fold 3: n= 21524  acc  81.4  mf1  76.3  kappa 0.744
+  fold 4: n= 18384  acc  80.8  mf1  75.2  kappa 0.733
+  fold 5: n= 20489  acc  80.6  mf1  73.9  kappa 0.727
+  fold 6: n= 19083  acc  87.2  mf1  80.8  kappa 0.824
+  fold 7: n= 16142  acc  85.2  mf1  79.0  kappa 0.792
+  fold 8: n= 17855  acc  80.2  mf1  73.1  kappa 0.722
+  fold 9: n= 21387  acc  83.8  mf1  76.9  kappa 0.772
+  mean over folds: acc 82.4 (sd 2.8)  mf1 75.2  kappa 0.753
+  pooled (195469 epochs): acc 82.3  mf1 75.6  kappa 0.754
+
+unified_p0.3 | test subset EO | seed 0 | folds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  fold 0: n= 20655  acc  82.8  mf1  74.0  kappa 0.756
+  fold 1: n= 21007  acc  81.5  mf1  72.0  kappa 0.739
+  fold 2: n= 18943  acc  86.2  mf1  79.2  kappa 0.810
+  fold 3: n= 21524  acc  82.6  mf1  77.5  kappa 0.760
+  fold 4: n= 18384  acc  84.2  mf1  79.7  kappa 0.781
+  fold 5: n= 20489  acc  83.1  mf1  77.0  kappa 0.763
+  fold 6: n= 19083  acc  88.4  mf1  82.7  kappa 0.842
+  fold 7: n= 16142  acc  85.5  mf1  80.0  kappa 0.797
+  fold 8: n= 17855  acc  81.2  mf1  74.9  kappa 0.735
+  fold 9: n= 21387  acc  83.7  mf1  77.4  kappa 0.770
+  mean over folds: acc 83.9 (sd 2.2)  mf1 77.4  kappa 0.775
+  pooled (195469 epochs): acc 83.9  mf1 77.9  kappa 0.776
+
+unified_p0.3 | test subset EOM | seed 0 | folds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  fold 0: n= 20655  acc  82.8  mf1  73.9  kappa 0.755
+  fold 1: n= 21007  acc  81.8  mf1  72.2  kappa 0.743
+  fold 2: n= 18943  acc  86.4  mf1  79.4  kappa 0.812
+  fold 3: n= 21524  acc  82.7  mf1  77.9  kappa 0.762
+  fold 4: n= 18384  acc  83.8  mf1  79.6  kappa 0.777
+  fold 5: n= 20489  acc  83.2  mf1  77.6  kappa 0.766
+  fold 6: n= 19083  acc  88.3  mf1  82.9  kappa 0.841
+  fold 7: n= 16142  acc  85.7  mf1  79.9  kappa 0.800
+  fold 8: n= 17855  acc  81.3  mf1  75.1  kappa 0.738
+  fold 9: n= 21387  acc  84.3  mf1  78.3  kappa 0.779
+  mean over folds: acc 84.0 (sd 2.2)  mf1 77.7  kappa 0.777
+  pooled (195469 epochs): acc 84.0  mf1 78.1  kappa 0.778
+
+unified_p0.3 | test subset O | seed 0 | folds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  fold 0: n= 20655  acc  74.7  mf1  62.7  kappa 0.638
+  fold 1: n= 21007  acc  77.1  mf1  66.2  kappa 0.676
+  fold 2: n= 18943  acc  82.1  mf1  72.3  kappa 0.750
+  fold 3: n= 21524  acc  76.1  mf1  69.2  kappa 0.667
+  fold 4: n= 18384  acc  77.8  mf1  71.4  kappa 0.690
+  fold 5: n= 20489  acc  77.1  mf1  67.5  kappa 0.677
+  fold 6: n= 19083  acc  80.6  mf1  73.7  kappa 0.734
+  fold 7: n= 16142  acc  81.2  mf1  73.9  kappa 0.737
+  fold 8: n= 17855  acc  75.9  mf1  67.1  kappa 0.659
+  fold 9: n= 21387  acc  77.4  mf1  68.9  kappa 0.677
+  mean over folds: acc 78.0 (sd 2.5)  mf1 69.3  kappa 0.691
+  pooled (195469 epochs): acc 77.9  mf1 69.7  kappa 0.690
+
+unified_p0.3 | test subset OM | seed 0 | folds [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  fold 0: n= 20655  acc  75.6  mf1  64.3  kappa 0.651
+  fold 1: n= 21007  acc  77.3  mf1  66.6  kappa 0.678
+  fold 2: n= 18943  acc  82.2  mf1  72.5  kappa 0.753
+  fold 3: n= 21524  acc  76.5  mf1  69.9  kappa 0.672
+  fold 4: n= 18384  acc  76.3  mf1  70.4  kappa 0.670
+  fold 5: n= 20489  acc  78.3  mf1  69.7  kappa 0.695
+  fold 6: n= 19083  acc  81.0  mf1  74.7  kappa 0.739
+  fold 7: n= 16142  acc  80.9  mf1  72.7  kappa 0.733
+  fold 8: n= 17855  acc  76.0  mf1  67.6  kappa 0.662
+  fold 9: n= 21387  acc  78.8  mf1  71.5  kappa 0.699
+  mean over folds: acc 78.3 (sd 2.4)  mf1 70.0  kappa 0.695
+  pooled (195469 epochs): acc 78.2  mf1 70.5  kappa 0.695
