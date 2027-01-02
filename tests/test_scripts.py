@@ -33,3 +33,38 @@ def test_summarize_runs(tmp_path):
                                                     "test_subset": "E", "folds_sha256": "h"})
     out = subprocess.run([sys.executable, "scripts/summarize_runs.py", str(tmp_path)], capture_output=True, text=True, check=True).stdout
     assert "mean over folds" in out and "folds [0, 1]" in out and "acc 100.0" in out
+
+
+def test_paired_within(tmp_path):
+    from sadlite import results
+    rng = np.random.RandomState(1)
+    for model, noise in (("ref", 0.3), ("new", 0.3)):
+        for f in range(2):
+            n = 120
+            y = rng.randint(0, 5, n)
+            lg = np.eye(5)[y] * 2 + rng.randn(n, 5) * noise
+            subj = np.array(["s%d%d" % (f, i // 20) for i in range(n)])
+            results.save_predictions(str(tmp_path / f"pred_{model}_f{f}_s0.npz"), ["r"] * n, subj, np.arange(n), y, lg,
+                                     np.zeros(n, int), {"model": model, "member": "m", "fold": f, "seed": 0,
+                                                        "test_subset": "E", "folds_sha256": "h"})
+    out = subprocess.run([sys.executable, "scripts/paired_within.py", str(tmp_path), "--new", "new:E", "--ref", "ref:E"],
+                         capture_output=True, text=True, check=True).stdout
+    assert "mean difference" in out and "non-inferior" in out and "subjects=12" in out
+
+
+def test_paired_within_seed_all(tmp_path):
+    from sadlite import results
+    rng = np.random.RandomState(2)
+    for model in ("ref", "new"):
+        for seed in (0, 1):
+            for f in range(2):
+                n = 120
+                y = rng.randint(0, 5, n)
+                lg = np.eye(5)[y] * 2 + rng.randn(n, 5) * 0.3
+                subj = np.array(["s%d%d" % (f, i // 20) for i in range(n)])
+                results.save_predictions(str(tmp_path / f"pred_{model}_f{f}_s{seed}.npz"), ["r"] * n, subj, np.arange(n), y, lg,
+                                         np.zeros(n, int), {"model": model, "member": "m", "fold": f, "seed": seed,
+                                                            "test_subset": "E", "folds_sha256": "h"})
+    out = subprocess.run([sys.executable, "scripts/paired_within.py", str(tmp_path), "--new", "new:E", "--ref", "ref:E", "--seed", "all"],
+                         capture_output=True, text=True, check=True).stdout
+    assert "seeds=[0, 1]" in out and "subjects=12" in out

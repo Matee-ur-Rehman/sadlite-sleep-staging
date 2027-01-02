@@ -39,8 +39,9 @@ class SleepNet(nn.Module):
         self.gru = nn.GRU(D, H, batch_first=True, bidirectional=True)
         self.head = nn.Linear(2 * H, N_CLASSES)
 
-    def forward(self, x):
-        """x: dict signal -> [B, T, L] (EEG/EOG L=3000, EMG L=30). Returns logits [B, T, 5]."""
+    def forward(self, x, return_feat=False):
+        """x: dict signal -> [B, T, L] (EEG/EOG L=3000, EMG L=30). Returns logits [B, T, 5];
+        with return_feat=True also the GRU output [B, T, 2H] (used for feature distillation)."""
         feats = {}
         for m in self.signals:
             b, t, L = x[m].shape
@@ -49,7 +50,8 @@ class SleepNet(nn.Module):
         for m in self.signals[1:]:
             fused = fused + torch.sigmoid(self.gate[m](feats[m])) * feats[m]
         out, _ = self.gru(fused.reshape(b, t, D))
-        return self.head(out)
+        logits = self.head(out)
+        return (logits, out) if return_feat else logits
 
 
 def n_params(model):
